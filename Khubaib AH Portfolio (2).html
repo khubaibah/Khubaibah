@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khubaib AH - Official 3D Portfolio</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Three.js (r128) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- VanillaTilt.js for smooth 3D Tilt Effect -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            blue: '#1DA1F2',
+                            glow: '#3b82f6',
+                            cyan: '#06b6d4',
+                            purple: '#8b5cf6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Fullscreen WebGL Canvas */
+        #webgl-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Fixed Unique Floating Capsule Header */
+        .header-capsule {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 9999px;
+            margin: 0 auto;
+            width: calc(100% - 1.5rem);
+            max-width: 850px;
+            padding: 8px 18px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            position: fixed;
+            top: 16px;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Logo Styling - Completely Uncropped & Raw */
+        .header-logo {
+            max-height: 38px;
+            width: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* Main Glass Card */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 32px;
+            box-shadow: 0 35px 70px rgba(0, 0, 0, 0.65), 0 0 50px rgba(59, 130, 246, 0.15);
+            transform-style: preserve-3d;
+        }
+
+        /* Glass Buttons */
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(59, 130, 246, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.35);
+        }
+
+        /* Profile Image Container with 3D Depth Frame */
+        .profile-img-frame {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 30px rgba(59, 130, 246, 0.25);
+            transform: translateZ(30px);
+        }
+
+        /* Social Link Cards */
+        .social-link-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            transform: translateZ(20px);
+        }
+
+        .social-link-card:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(59, 130, 246, 0.5);
+            transform: translateZ(35px) scale(1.02);
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.5), 0 0 25px rgba(59, 130, 246, 0.25);
+        }
+
+        /* Optimized Spacing Layout with Balanced Gap */
+        .main-container {
+            position: relative;
+            z-index: 10;
+            margin-top: 105px; /* Clean & comfortable distance between floating header and profile section */
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen justify-between items-center relative">
+
+    <!-- WebGL Canvas for Interactive 3D Background -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- FIXED GLASS CAPSULE HEADER -->
+    <header class="header-capsule">
+        <!-- Left Side: Clean Logo -->
+        <a href="#" class="block focus:outline-none transition-transform duration-300 hover:scale-105">
+            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgiBIHS2h2jL3FHmj0n5CbVT_DfPe4huWEg0qOQL56nnkIubyUM8CYQX_YX-3j0YbHl-0J0aOWepXLFbOUwS9iafBm_AFnwbXrq9uFIaow6YA53sD-aQKpSTX6mKrgGn2xcGtO5qGfzKSn-qlZquhTOZVB3-YiWKSSKE9xfG1P3zqpsgL7fwkZr39-LXkwj/s320/1019.png" 
+                 alt="Khubaib AH Logo" 
+                 class="header-logo"
+                 onerror="this.onerror=null; this.src='https://placehold.co/150x45/1e293b/ffffff?text=Khubaib+AH';">
+        </a>
+
+        <!-- Right Side: Email Mailto Button -->
+        <a href="mailto:khubaibahofficial@gmail.com" 
+           class="glass-btn text-xs sm:text-sm font-semibold px-4 py-2 rounded-full flex items-center space-x-2 text-slate-200 hover:text-white">
+            <i class="fa-regular fa-envelope text-blue-400"></i>
+            <span class="hidden sm:inline">khubaibahofficial@gmail.com</span>
+            <span class="sm:hidden">Email</span>
+        </a>
+    </header>
+
+    <!-- MAIN CONTAINER WITH REDUCED TOP MARGIN -->
+    <div class="main-container w-full max-w-xl px-4 pb-10 flex flex-col items-center">
+        
+        <!-- MAIN PROFILE CARD WITH 3D TILT -->
+        <main id="tiltCard" class="glass-card w-full p-6 sm:p-8 text-center flex flex-col items-center">
+            
+            <!-- Profile Picture Box -->
+            <div class="w-36 sm:w-44 mb-5">
+                <div class="profile-img-frame group">
+                    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhu4mw6uV6XLm0Cr1udsizsyHXolAwqvgt3zPCbErUScqNKb6WPpeDlPcuiLo6r_YZ-k-n_ZChQlwCdvalPFiizFafQvJsRyAgk4lbHK8AzTQlW49zQs614AkY6YpkzUX-l4vKntiyg_K5hs0i98_khSpemmZE2gt3p_N_n_Z2u0XoCabzXdOcFRGldRWNz/s320/3061.png" 
+                         alt="Khubaib AH" 
+                         class="w-full h-auto object-cover transform transition-transform duration-500 group-hover:scale-105"
+                         onerror="this.onerror=null; this.src='https://placehold.co/320x320/1e293b/ffffff?text=Khubaib+AH';">
+                </div>
+            </div>
+
+            <!-- Name & Blue Verified Badge -->
+            <div class="flex items-center justify-center space-x-2 mb-1.5" style="transform: translateZ(25px);">
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Khubaib AH</h1>
+                <!-- Verified SVG Badge -->
+                <svg class="w-6 h-6 text-blue-500 fill-current" viewBox="0 0 24 24" title="Verified Public Figure">
+                    <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.79-3.999-4-3.999-.495 0-.965.084-1.4.238C14.55 2.475 13.18 1.6 11.6 1.6c-1.58 0-2.95.875-3.6 2.149-.435-.154-.905-.238-1.4-.238-2.21 0-4 1.79-4 4 0 .495.084.965.238 1.4C1.575 9.55.7 10.92.7 12.5c0 1.58.875 2.95 2.148 3.6-.154.435-.238.905-.238 1.4 0 2.21 1.79 4 4 4 .495 0 .965-.084 1.4-.238.65 1.274 2.02 2.148 3.6 2.148 1.58 0 2.95-.874 3.6-2.148.435.154.905.238 1.4.238 2.21 0 4-1.79 4-4 0-.495-.084-.965-.238-1.4 1.273-.65 2.148-2.02 2.148-3.6zm-12.714 4.502l-4.2-4.2 1.414-1.414 2.786 2.786 6.386-6.386 1.414 1.414-7.8 7.8z"/>
+                </svg>
+            </div>
+
+            <!-- Public Figure Badge -->
+            <p class="text-blue-400 font-semibold text-xs sm:text-sm tracking-widest uppercase bg-blue-500/10 px-4 py-1.5 rounded-full border border-blue-500/20 mb-6" style="transform: translateZ(20px);">
+                Public Figure
+            </p>
+
+            <!-- Social Links Grid -->
+            <div class="w-full flex flex-col space-y-3.5">
+                
+                <!-- Facebook -->
+                <a href="https://www.facebook.com/share/19WqZ3E2xT/" 
+                   target="_blank" rel="noopener noreferrer" 
+                   class="social-link-card p-3.5 flex items-center justify-between text-slate-200 hover:text-white group">
+                    <div class="flex items-center space-x-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                            <i class="fa-brands fa-facebook-f text-lg"></i>
+                        </div>
+                        <span class="font-semibold text-sm">Facebook</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400 group-hover:text-blue-400 transition-colors"></i>
+                </a>
+
+                <!-- Instagram -->
+                <a href="https://instagram.com/khubaibahbd?xtok=MWp1YTJucjAxZ2EydA%3D%3D" 
+                   target="_blank" rel="noopener noreferrer" 
+                   class="social-link-card p-3.5 flex items-center justify-between text-slate-200 hover:text-white group">
+                    <div class="flex items-center space-x-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-pink-600/20 border border-pink-500/30 flex items-center justify-center text-pink-400">
+                            <i class="fa-brands fa-instagram text-lg"></i>
+                        </div>
+                        <span class="font-semibold text-sm">Instagram</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400 group-hover:text-pink-400 transition-colors"></i>
+                </a>
+
+                <!-- X (Twitter) -->
+                <a href="https://x.com/KhubaibAHBD" 
+                   target="_blank" rel="noopener noreferrer" 
+                   class="social-link-card p-3.5 flex items-center justify-between text-slate-200 hover:text-white group">
+                    <div class="flex items-center space-x-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-600/40 flex items-center justify-center text-white">
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                            </svg>
+                        </div>
+                        <span class="font-semibold text-sm">X (Twitter)</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400 group-hover:text-slate-200 transition-colors"></i>
+                </a>
+
+                <!-- LinkedIn -->
+                <a href="https://www.linkedin.com/in/khubaib-ah-1ba41a40b?utm_source=share_via&utm_content=profile&utm_medium=member_android" 
+                   target="_blank" rel="noopener noreferrer" 
+                   class="social-link-card p-3.5 flex items-center justify-between text-slate-200 hover:text-white group">
+                    <div class="flex items-center space-x-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-blue-700/20 border border-blue-600/30 flex items-center justify-center text-blue-500">
+                            <i class="fa-brands fa-linkedin-in text-lg"></i>
+                        </div>
+                        <span class="font-semibold text-sm">LinkedIn</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400 group-hover:text-blue-500 transition-colors"></i>
+                </a>
+
+            </div>
+
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="mt-6 text-center text-xs text-slate-500">
+            &copy; <span id="year"></span> Khubaib AH. All rights reserved.
+        </footer>
+    </div>
+
+    <!-- Interactive 3D WebGL Engine & Event Setup -->
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // Three.js Scene Setup
+        let scene, camera, renderer;
+        let mainTorusKnot, floatingGroup;
+        let targetMouseX = 0, targetMouseY = 0;
+        let mouseX = 0, mouseY = 0;
+
+        function initWebGL() {
+            const canvas = document.getElementById('webgl-canvas');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.z = 300;
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Ambient & Point Lighting for 3D depth
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const pointLight1 = new THREE.PointLight(0x3b82f6, 2, 600);
+            pointLight1.position.set(150, 150, 150);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(0x06b6d4, 1.5, 600);
+            pointLight2.position.set(-150, -150, 100);
+            scene.add(pointLight2);
+
+            // Floating 3D Objects Group
+            floatingGroup = new THREE.Group();
+            scene.add(floatingGroup);
+
+            // Center Torus Knot behind main card
+            const torusGeo = new THREE.TorusKnotGeometry(45, 12, 128, 32);
+            const torusMat = new THREE.MeshStandardMaterial({
+                color: 0x2563eb,
+                metalness: 0.8,
+                roughness: 0.2,
+                wireframe: false,
+                emissive: 0x1d4ed8,
+                emissiveIntensity: 0.2
+            });
+            mainTorusKnot = new THREE.Mesh(torusGeo, torusMat);
+            mainTorusKnot.position.set(0, 0, -50);
+            floatingGroup.add(mainTorusKnot);
+
+            // Surrounding Floating Wireframe Polyhedrons
+            const geometries = [
+                new THREE.IcosahedronGeometry(15, 0),
+                new THREE.OctahedronGeometry(18, 0),
+                new THREE.TetrahedronGeometry(14, 0),
+                new THREE.TorusGeometry(12, 4, 16, 50)
+            ];
+
+            const wireMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.35
+            });
+
+            for (let i = 0; i < 18; i++) {
+                const randomGeo = geometries[Math.floor(Math.random() * geometries.length)];
+                const mesh = new THREE.Mesh(randomGeo, wireMat);
+                
+                mesh.position.set(
+                    (Math.random() - 0.5) * 500,
+                    (Math.random() - 0.5) * 500,
+                    (Math.random() - 0.5) * 300 - 80
+                );
+
+                mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+                mesh.userData = {
+                    rotSpeedX: (Math.random() - 0.5) * 0.015,
+                    rotSpeedY: (Math.random() - 0.5) * 0.015
+                };
+                floatingGroup.add(mesh);
+            }
+
+            // Particle Starfield
+            const particleCount = 200;
+            const particleGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 900;
+                positions[i + 1] = (Math.random() - 0.5) * 900;
+                positions[i + 2] = (Math.random() - 0.5) * 600;
+            }
+
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const particleMat = new THREE.PointsMaterial({
+                color: 0x60a5fa,
+                size: 2,
+                transparent: true,
+                opacity: 0.5,
+                blending: THREE.AdditiveBlending
+            });
+
+            const particles = new THREE.Points(particleGeo, particleMat);
+            scene.add(particles);
+
+            // Mouse Interaction Handler
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = (e.clientX - window.innerWidth / 2) * 0.05;
+                targetMouseY = (e.clientY - window.innerHeight / 2) * 0.05;
+            });
+        }
+
+        function animateWebGL() {
+            requestAnimationFrame(animateWebGL);
+
+            // Smooth Camera Interpolation
+            mouseX += (targetMouseX - mouseX) * 0.05;
+            mouseY += (targetMouseY - mouseY) * 0.05;
+
+            camera.position.x = mouseX;
+            camera.position.y = -mouseY;
+            camera.lookAt(scene.position);
+
+            // Rotate Main Center Mesh
+            if (mainTorusKnot) {
+                mainTorusKnot.rotation.x += 0.006;
+                mainTorusKnot.rotation.y += 0.008;
+            }
+
+            // Rotate Floating Shapes
+            if (floatingGroup) {
+                floatingGroup.children.forEach(child => {
+                    if (child !== mainTorusKnot && child.userData) {
+                        child.rotation.x += child.userData.rotSpeedX || 0.005;
+                        child.rotation.y += child.userData.rotSpeedY || 0.005;
+                    }
+                });
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Resize Event
+        window.addEventListener('resize', () => {
+            if (camera && renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+        // Initialize Everything
+        window.onload = function() {
+            initWebGL();
+            animateWebGL();
+
+            // Initialize 3D Glass Tilt Card
+            VanillaTilt.init(document.querySelector("#tiltCard"), {
+                max: 10,
+                speed: 400,
+                glare: true,
+                "max-glare": 0.2,
+                scale: 1.01
+            });
+        };
+    </script>
+</body>
+</html>
